@@ -233,7 +233,7 @@ def cmd_run(a):
             print(f"[생성] {r['title'][:40]}")
             fal_image(r["prompt"], key, final=not a.draft).save(path, "JPEG", quality=85)
         url = f"{a.pages_url.rstrip('/')}/img/{name}"
-        post = svc.posts().get(blogId=a.blog_id, postId=r["post_id"]).execute()
+        post = svc.posts().get(blogId=a.blog_id, postId=r["post_id"], view="ADMIN").execute()
         html, changed = new_content(post.get("content", ""), url, r["title"])
         plans.append((r, post, path, url, html, changed))
         print(f"  → 이미지 저장: {path}\n  → 바꿀 주소: {url}\n  → 본문 변경: {'예' if changed else '없음'}")
@@ -252,7 +252,7 @@ def cmd_run(a):
         with open(os.path.join(a.backup, f"{r['post_id']}.html"), "w", encoding="utf-8") as f:
             f.write(post.get("content", ""))
         svc.posts().patch(blogId=a.blog_id, postId=r["post_id"], body={"content": html}).execute()
-        after = svc.posts().get(blogId=a.blog_id, postId=r["post_id"]).execute()
+        after = svc.posts().get(blogId=a.blog_id, postId=r["post_id"], view="ADMIN").execute()
         print(f"[완료] {r['title'][:40]}  상태: {r['status']} → {after.get('status')}")
         if r["status"].lower() != str(after.get("status", "")).lower():
             print("  !! 글 상태가 바뀌었어요. 블로거 화면에서 예약 시간을 확인하세요. 나머지 작업을 멈춥니다.")
