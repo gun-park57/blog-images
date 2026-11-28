@@ -89,7 +89,7 @@ def resolve_blog_id(svc, blog_id, name_hint):
 def list_posts(svc, blog_id):
     posts, token = [], None
     while True:
-        res = svc.posts().list(blogId=blog_id, status=["live", "scheduled"], fetchBodies=True,
+        res = svc.posts().list(blogId=blog_id, status=["LIVE", "SCHEDULED"], fetchBodies=True,
                                maxResults=50, pageToken=token).execute()
         posts.extend(res.get("items", []))
         token = res.get("nextPageToken")
