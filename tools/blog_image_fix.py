@@ -17,7 +17,7 @@
 기본은 '미리보기(dry-run)'. --apply 를 붙여야 실제로 글이 바뀐다.
 
 필요한 것 (D:\\yt_seo 기준)
-  pip install google-api-python-client google-auth-oauthlib pillow
+  pip install google-api-python-client google-auth-oauthlib pillow truststore
   - client_secrets.json : 스튜디오 앱과 같은 구글 클라우드 프로젝트 파일.
                           그 프로젝트에서 'Blogger API v3' 를 사용 설정해야 함.
   - fal_key.txt         : 스튜디오 앱이 저장해 둔 fal 키 (그대로 재사용)
@@ -52,7 +52,13 @@ SRC_RE = re.compile(r"""src\s*=\s*["']([^"']+)["']""", re.I)
 
 
 def ssl_ctx():
-    """Windows 의 Python 3.14 는 기본 인증서 목록이 비어 있을 수 있어 certifi 목록을 씀 (검증은 그대로 켜 둠)."""
+    """Windows 인증서 목록을 쓰도록 truststore 를 우선 사용, 없으면 certifi (검증은 그대로 켜 둠)."""
+    try:
+        import truststore
+        truststore.inject_into_ssl()
+        return ssl.create_default_context()
+    except Exception:
+        pass
     try:
         import certifi
         return ssl.create_default_context(cafile=certifi.where())
