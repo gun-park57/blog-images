@@ -35,6 +35,7 @@ import io
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -48,6 +49,18 @@ STYLE = ("warm natural light, photorealistic, soft colors, Korean everyday life,
 PIXABAY_RE = re.compile(r"pixabay\.com", re.I)
 IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.I)
 SRC_RE = re.compile(r"""src\s*=\s*["']([^"']+)["']""", re.I)
+
+
+def ssl_ctx():
+    """Windows 의 Python 3.14 는 기본 인증서 목록이 비어 있을 수 있어 certifi 목록을 씀 (검증은 그대로 켜 둠)."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+CTX = ssl_ctx()
 
 
 # ----------------------------------------------------------------------------- Blogger
@@ -140,12 +153,12 @@ def fal_image(prompt, key, final=True):
                "num_inference_steps": 28 if final else 4, "num_images": 1}
     req = urllib.request.Request(endpoint, data=json.dumps(payload).encode("utf-8"),
                                  headers={"Authorization": f"Key {key}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=120, context=CTX) as r:
         res = json.loads(r.read().decode("utf-8"))
     url = (res.get("images") or [{}])[0].get("url")
     if not url:
         raise RuntimeError(f"fal 응답에 이미지가 없음: {str(res)[:300]}")
-    with urllib.request.urlopen(url, timeout=60) as r:
+    with urllib.request.urlopen(url, timeout=60, context=CTX) as r:
         img = Image.open(io.BytesIO(r.read())).convert("RGB")
     if img.width > 1200:
         img = img.resize((1200, round(img.height * 1200 / img.width)))
@@ -163,7 +176,7 @@ def wait_until_live(url, timeout=300):
     end = time.time() + timeout
     while time.time() < end:
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15, context=CTX) as r:
                 if r.status == 200:
                     return True
         except urllib.error.URLError:
